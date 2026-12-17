@@ -14,6 +14,7 @@ both local examples. It compares the derived values against the full review,
 checks the audit register and triage map, verifies quotations and cited
 pages, and checks the source PDF digests. It uses the committed PDFs and text.
 Rerunning it does not require a publication-history refresh or model services.
+The [interface guide](api/README.md) lists each gate input and output.
 
 The default receipts are under `$TMPDIR/reason-verify/`, or
 `/tmp/reason-verify/` when `TMPDIR` is unset. To keep each run separate, use

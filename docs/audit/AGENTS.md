@@ -10,4 +10,5 @@ and the appendix in the [full referee report](../review.md) from the finding
 files. After a correction, run `python3 scripts/audit_index.py` from the
 repository root to regenerate both, then use the
 [local evidence gate](../verification.md#local-evidence-gate) to check the
-resulting record.
+resulting record. The [interface guide](../api/README.md#external-boundaries)
+explains the separate GitHub issue helper and its local metadata effects.
