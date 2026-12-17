@@ -9,7 +9,7 @@ The review finds a pre-empirical research programme with a strong evaluation
 plan. Evidence that the architecture improves inquiry is still needed.
 
 - [Read the full referee report](docs/review.md)
-- [Documentation index](docs/README.md)
+- [Documentation index](docs/README.md) and [verification interfaces](docs/api/README.md)
 - [Audit register](docs/audit/README.md)
 - [Reproduce the checks and render the manuscript](docs/verification.md)
 
