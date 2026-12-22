@@ -2,6 +2,41 @@
 
 ## Workflowz review — 2026-11-10
 
-- [ ] **WFZ-REASON-01 — P2: Validate fetched Zenodo API responses before regenerating publication history.** Outcome: `make zenodo` rejects failed, truncated, or malformed API downloads instead of overwriting `notes/zenodo-history.md` with a misleading partial history. Evidence: `Makefile:49-53` runs four independent `curl` commands without `--fail` or a shell fail-fast mode and always invokes the renderer; `scripts/zenodo_history.py:34-37` silently accepts zero downloaded pages and prints a zero-record table. Acceptance probe: from the repository root, create a temporary directory, place a stub `curl` earlier in `PATH` that exits 22 and writes an HTTP error body for one request, run `PATH="$PWD/<stub-dir>:$PATH" make zenodo ZENODO=<temporary-output-dir>`, and require a nonzero exit with no replacement of the tracked history; then run against four checked-in-style valid JSON fixtures and require all expected records in the generated table. Dependencies/constraints: preserve standard-library-only Python and explicit network operation; do not silently reuse stale downloads or fabricate missing records.
+### WFZ-REASON-01 — P2: Validate the Zenodo refresh before replacing publication history
 
-- [ ] **WFZ-REASON-02 — P2: Make quotation checks fail closed when their own parsing or normalization errors disable validation.** Outcome: a checker cannot report success merely because its quotation-pattern extraction found no supported quotations, and malformed checker imports fail the gate rather than being normalized into an unrelated missing-quote result. Evidence: `scripts/check_raw_quotes.py:62-66` skips entries without recognized ID/quote fields and `scripts/check_raw_quotes.py:71-77` returns success when no fragment is extracted; `scripts/check_review_quotes.py:22-24` executes a sibling checker as an import despite its path correctly ending in `.py`. Acceptance probe: from the repository root, copy `docs/review.md`, `text/`, and the check scripts into a temporary fixture layout, introduce one raw-audit entry using an unrecognized quote-field delimiter such that its claim is not checked, and require `python3 -I scripts/check_raw_quotes.py <fixture>` to exit nonzero and identify the unchecked entry; separately corrupt or rename only the imported `check_audit_quotes.py` dependency in that fixture and require `python3 -I scripts/check_review_quotes.py` to fail closed with an actionable diagnostic. Dependencies/constraints: preserve exact verbatim quotation matching and supported Markdown formats; avoid broad quote extraction that would make existing valid files fail solely on titles or non-volume text.
+- [ ] Preserve the existing publication history if a requested page is
+  unavailable, incomplete, or invalid. Replace the history after all
+  requested pages and the rendered result pass validation.
+
+The [refresh recipe](../Makefile) uses one loop for four downloads. A
+failed last download stops Make before it reaches the renderer. If an
+earlier download fails and the last succeeds, the renderer can still run.
+The recipe omits curl's HTTP failure option. The
+[renderer](../scripts/zenodo_history.py) processes the page files it finds,
+prints zero records for a concept with no downloaded pages, and writes
+through a redirection to the tracked history.
+
+**Acceptance evidence.** Use disposable fixtures to check a failed early
+download followed by a successful final download, an invalid response
+returned with transport success, and a complete set of valid pages. The
+failure cases should preserve the previous history byte for byte. The
+successful case should include every expected record. Keep the refresh an
+explicit network operation and keep the Python tool standard-library-only.
+
+### WFZ-REASON-02 — P2: Account for every intended quotation check
+
+- [ ] Report audit entries whose intended quotations were skipped.
+  Provide an actionable diagnostic when the review check's helper
+  cannot load.
+
+The [raw-audit checker](../scripts/check_raw_quotes.py) skips entries whose
+ID or quote field it cannot parse. Its exit status depends on missing
+fragments among the fragments it extracted, so an empty extraction returns
+success. The [review checker](../scripts/check_review_quotes.py) loads
+`check_audit_quotes.py` before collecting quotations. An import error
+already stops that command. The remaining improvement is a clear
+dependency diagnostic.
+
+**Acceptance evidence.** Use disposable fixtures to confirm that unchecked
+intended quotations and a broken helper both fail the gate with useful
+diagnostics. Preserve verbatim matching and the documented Markdown formats.
