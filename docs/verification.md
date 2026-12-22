@@ -15,6 +15,9 @@ checks the audit register and triage map, verifies quotations and cited
 pages, and checks the source PDF digests. It uses the committed PDFs and text.
 Rerunning it does not require a publication-history refresh or model services.
 The [interface guide](api/README.md) lists each gate input and output.
+For the raw audit, the quotation totals describe the fragments the checker
+recognized. See the [verification backlog](TODO.md#workflowz-review--2026-11-10)
+for parser coverage and dependency diagnostics still awaiting checks.
 
 The default receipts are under `$TMPDIR/reason-verify/`, or
 `/tmp/reason-verify/` when `TMPDIR` is unset. To keep each run separate, use
@@ -31,6 +34,9 @@ The [source archive](../sources/README.md) identifies the editions and digests.
 `make text` regenerates the extracts using Poppler's `pdftotext`. The existing
 [publication history](../notes/zenodo-history.md) is an archival receipt.
 The separate `make zenodo` operation fetches a new history from Zenodo.
+The [refresh backlog](TODO.md#wfz-reason-01--p2-validate-the-zenodo-refresh-before-replacing-publication-history)
+tracks response validation and preservation of the existing history when a
+refresh fails.
 
 ## Pinned Template render
 
