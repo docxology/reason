@@ -35,15 +35,15 @@ passes. Three things go further than the prose quoted above says. The §33.B hea
 follows from the construction: the frozen control always predicts state 0 and the adaptive
 model is right on every visited transition, so the gain equals the share of held-out steps
 whose true next state is not 0, minus the share of held-out steps on unvisited pairs whose true
-next state is not 0; the interval across the 12 worlds (0.959–0.972) reflects how held-out
-coverage and the share of transitions into state 0 vary between worlds. The text itself calls
-this control "deliberately weak" and says that "strong controls are required in §27.B"
+next state is not 0. The 95% world-bootstrap interval (0.959–0.972) summarizes uncertainty
+in the mean gain. The individual gains across the 12 worlds range from 0.94 to 0.98.
+The text calls this control "deliberately weak" and says that "strong controls are required in §27.B"
 (§33.B, p. 105), so the construction shows how limited the task is rather than a gap between
-prose and code. The reproducibility, checkpoint and reset results are literal `True` values
-written after `assert` statements, and the "checkpoint" is an in-memory copy. And the §33.C.1
-script prints its pass banner (`"checks": "PASS"`) unconditionally after its `assert`s, which
-Python removes under `-O`, while the §33.B script writes its pass flags as literal `True`
-values.
+prose and code. In ordinary Python, the §33.B assertions check reproducibility, checkpoint
+and reset, and the §33.C.1 assertions check the diagnostic results. The §33.B checkpoint
+uses an in-memory copy. Both reports write fixed success values after the assertions
+succeed. Under Python's `-O` option, the assertions are omitted while the statements that
+write the fixed values remain.
 
 ## Evidence
 
@@ -54,14 +54,17 @@ values.
 - **Vol II §33.C, pp. 107–108:** in the pseudocode, `effect = classify_external_effect(step)`
   and the following `if` sit at an ambiguous nesting level.
 - Restored files and checks: `repro/v0_lower_loop.py`, `repro/diagnostic_cycle.py`,
-  `scripts/check_listings.py`; adaptive Brier score about 0.65 despite near-zero error, because
-  a pseudo-count of 1 over 32 classes leaves the observed transition about 0.18 probability.
+  `scripts/check_listings.py`. Across 4,800 held-out adaptive predictions, mean multiclass
+  Brier score is 0.651 and the mean probability assigned to the actual next state is 0.210.
+  For example, a pair with six observations of the same next state receives probability
+  `(6 + 1) / (6 + 32)`, about 0.184, under the pseudo-count of 1 per class.
 
 ## Why it matters
 
 The listings are the only executable artefacts of the programme and the natural seed of the
-first experimental harness. Code that cannot be run as printed will not be run, and a reported
-pass flag that is a constant does not check anything.
+first experimental harness. The printed listings need re-indentation before execution.
+The fixed report values show that execution reached the reporting code. The assertions
+provide the checks in an ordinary run.
 
 ## Ideas & possible recommendations
 
@@ -73,8 +76,9 @@ pass flag that is a constant does not check anything.
 - **Serialize the checkpoint.** The checkpoint could be written out and restored in a fresh
   process, so that the persistence result tests more than an in-memory copy.
 - **State the coverage identity and the pseudo-count effect.** The text could report that the
-  gain is fixed by held-out coverage and by the share of transitions into state 0, and that a pseudo-count of 1 over 32 classes keeps the adaptive Brier score near 0.65
-  despite near-zero error.
+  gain is fixed by held-out coverage and by the share of transitions into state 0, and
+  explain how the pseudo-count of 1 per class affects the adaptive Brier score despite
+  near-zero classification error.
 
 ## Resolved when
 
