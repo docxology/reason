@@ -1,6 +1,6 @@
 ---
 id: MIN-12
-title: Eleven record types are mentioned at most once after their definition, and no minimal component slice is named
+title: Fifteen early record types have at most one later mention, and no first-series component slice is named
 severity: minor
 area: testability
 volumes: I, II
@@ -10,7 +10,7 @@ status: open
 github_issue: 58
 ---
 
-# MIN-12 · Eleven record types are mentioned at most once after their definition, and no minimal component slice is named
+# MIN-12 · Fifteen early record types have at most one later mention, and no first-series component slice is named
 
 ## Claims under review
 
@@ -38,10 +38,12 @@ are called mandatory and the upper mechanisms are said to be tested by it. Many 
 barely used again: of the 37 record types defined in Chapters 21–26, five
 (`RevisionTransaction`, `ConceptEntry`, `CompassMeaningFrame`, `EpistemicArtifact`,
 `WorldviewLayer`) are not mentioned again by name anywhere in Volume II, so no metric, rule or
-test refers to them by name; six more (`ActionTrace`, `AttentionBeam`, `Capability`,
-`IdentityContinuity`, `InquiryIntent`, `VerificationDebt`) are mentioned by name only once
-more. One of the five, `EpistemicArtifact`, carries the epistemic-status discipline the review
-counts among the strongest parts of the work.
+test refers to them by name later in the volume. Ten more (`ActionTrace`, `AttentionBeam`,
+`Capability`, `EvidenceFreshness`, `ExplorationBudget`, `IdentityContinuity`, `InquiryIntent`,
+`SemanticInterpretation`, `SignalCandidate`, and `VerificationDebt`) have one later exact-name
+mention each. These counts start after the record's closing brace and include later prose,
+examples, and failure cards. One of the five, `EpistemicArtifact`, carries the epistemic-status
+discipline the [review](../review.md#7-strongest-weakest-distinctive-and-in-need-of-development) highlights.
 
 ## Evidence
 
@@ -55,13 +57,18 @@ counts among the strongest parts of the work.
 - **Vol II §24.D, p. 28:** `EpistemicArtifact` is defined ("Any construction capable of passing
   between modules or persisting across cycles carries its own epistemic status") and not named
   again.
+- **Vol II §33.C, p. 107:** the minimum interface for the upper loop is a general contract.
+  It does not identify which record types the first discriminating series needs.
 - **Already in the text (Vol II §24.E, p. 32; §§28.D–28.E, p. 64; §32.23, p. 94):** four of the
-  six records mentioned once more occur in rules or response procedures: "A change to
+  ten records mentioned once more occur in rules or response procedures: "A change to
   Capability accounts for context, repeatability [...] and alternative causes", "VerificationDebt
   is created or updated", "reduce the number of parallel hypotheses and AttentionBeam items" and
-  "The system reconstructs IdentityContinuity from §24.F". The other two second mentions are in
-  the cycle of the semantic bridge (`InquiryIntent`, §24.B.2, p. 24) and in the argument for
-  `ThoughtTrace` (`ActionTrace`, §25.D, p. 38).
+  "The system reconstructs IdentityContinuity from §24.F". Two more are in the cycle of the
+  semantic bridge (`InquiryIntent`, §24.B.2, p. 24) and in the argument for
+  `ThoughtTrace` (`ActionTrace`, §25.D, p. 38). The other four mentions are
+  `SemanticInterpretation` in the semantic bridge cycle (p. 24), `SignalCandidate`
+  in the account of Core activation (p. 59), `ExplorationBudget` in failure card
+  §32.47 (p. 99), and `EvidenceFreshness` in the rechecking example (p. 116).
 
 ## Why it matters
 
@@ -80,7 +87,7 @@ grouping, sufficiency, and inquiry-method memory.
   sketches, each tied to the hypothesis it would test.
 - **Drop or use the unused records.** As a cheaper first step, the five records that are never
   mentioned again could be dropped, or each could be given a metric, rule or test that refers
-  to it; the six mentioned only once more could be checked the same way.
+  to it; the ten mentioned only once more could be checked the same way.
 
 ## Resolved when
 
