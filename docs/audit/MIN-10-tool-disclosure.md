@@ -25,22 +25,26 @@ github_issue: 56
 
 ## Finding
 
-The volumes are published in English, Russian and (for v7.5) Chinese editions. Volume I
-describes the order of its research, with the comparisons with the scientific literature made
-after the author's propositions had been formed, and reports that novelty and priority were
-assessed with an AI literature tool (Elicit), both as quoted above. Neither volume states which
-tools were used to draft, translate or typeset the text, and each title page names the author
-alone. The document metadata of both PDFs names the producer as `OpenAI / PyMuPDF`. Many
-journals and conferences now require a statement of AI assistance in writing and translation,
-and readers use it to calibrate how to read the text.
+The deposits for [Volume I 8.0](https://doi.org/10.5281/zenodo.23271702) and
+[Volume II 3.5](https://doi.org/10.5281/zenodo.23271781) identify English and Russian
+editions. The earlier [Volume I 7.5 deposit](https://doi.org/10.5281/zenodo.23107559)
+also identifies a Chinese edition. This finding concerns the two English PDFs under
+review. Volume I reports that the author formulated the propositions before comparing
+them with the scientific literature. It also names Elicit in its account of the literature
+search and assessment of novelty and priority. Each title page names the author.
+Both PDFs list `OpenAI / PyMuPDF` in the Producer field. That field identifies PDF
+production metadata. The tool use involved in drafting and translation remains undisclosed
+in the reviewed editions.
 
 ## Evidence
 
 - **PDF metadata** (`pdfinfo`): `Producer: OpenAI / PyMuPDF` for both
   `Foundations_of_Reason_8.0_EN.pdf` and `Engineering_of_Reason_3.5_EN.pdf`.
 - **Vol I A.2, p. 94:** three Elicit reports are listed among the "Historical materials".
-- No acknowledgement or methods statement about drafting, translation or typesetting tools
-  appears in either volume.
+- Both cover images were inspected, and the full layout and raw text extracts of the
+  223 PDF pages were searched for disclosures about drafting, translation, and typesetting.
+  The search found the Elicit research disclosure but no statement of those production
+  steps. The source PDFs and digests are listed in the [archive](../../sources/README.md).
 
 ## Why it matters
 
@@ -60,6 +64,10 @@ identifiers (MIN-05).
 ## Resolved when
 
 - [ ] Each volume carries a tool-use statement.
+
+[GitHub issue #56](https://github.com/docxology/reason/issues/56) was closed as
+not planned in the November 2026 backlog cleanup. This record preserves the
+review's finding and resolution criterion.
 
 ## Related
 
