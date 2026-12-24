@@ -9,7 +9,7 @@ The text files come from pdftotext, which writes a form feed at every page break
 the page of an offset is one plus the number of form feeds before it. Whitespace,
 curly quotes, dashes and ligatures are normalized on both sides, so a quote that wraps
 across lines or uses typographic punctuation still matches. Exit status is 1 if any
-quote is not found.
+quote is not found, and 2 for invalid arguments such as an out-of-range --line.
 """
 import re
 import sys
@@ -100,8 +100,20 @@ def main(argv):
         text = handle.read()
 
     if argv[2] == "--line":
-        line = int(argv[3])
-        offset = sum(len(row) + 1 for row in text.split("\n")[: line - 1])
+        if len(argv) != 4:
+            print("usage: locate.py FILE --line N", file=sys.stderr)
+            return 2
+        try:
+            line = int(argv[3])
+        except ValueError:
+            print(f"error: --line expects an integer, got {argv[3]!r}", file=sys.stderr)
+            return 2
+        lines = text.split("\n")
+        line_count = len(lines) - (1 if lines[-1] == "" else 0)
+        if not 1 <= line <= line_count:
+            print(f"error: line {line} is outside 1..{line_count}", file=sys.stderr)
+            return 2
+        offset = sum(len(row) + 1 for row in lines[: line - 1])
         page, _ = page_and_line(text, offset)
         print(f"{path}:{line} page {page} {enclosing(section_index(text), line)}")
         return 0

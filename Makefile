@@ -3,7 +3,7 @@ OUT := $(or $(TMPDIR),/tmp)/reason-verify
 ZENODO := $(or $(TMPDIR),/tmp)/reason-zenodo
 RAW := notes/audit-raw
 
-.PHONY: verify listings repro numbers audit quotes sha text zenodo
+.PHONY: verify listings repro numbers audit quotes sha text zenodo test
 
 ## verify: check the restored listings against the PDF, run them and the duplicate check, then
 ## check every quoted number and quotation, the audit register, the triage and the PDF checksums
@@ -27,6 +27,7 @@ numbers: repro
 audit:
 	$(PY) scripts/audit_index.py --check
 	$(PY) scripts/triage.py --check
+	$(PY) scripts/check_claim_ledger.py
 
 quotes:
 	$(PY) scripts/check_audit_quotes.py
@@ -35,6 +36,10 @@ quotes:
 
 sha:
 	shasum -a 256 -c sources/SHA256SUMS
+
+## test: run the standard-library regression tests for the verification scripts
+test:
+	$(PY) -m unittest discover -s tests -v
 
 ## text: regenerate the extracted text from the PDFs (needs poppler's pdftotext)
 text:

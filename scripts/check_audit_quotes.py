@@ -14,7 +14,8 @@ A quotation that follows a bold label such as **Vol II §29.0.1, p. 68:** must a
 that volume and on one of the pages cited in the label, unless it is followed directly by
 its own citation in parentheses, such as "..." (§29.A, p. 71), which then applies instead. A
 quotation that runs over a page break counts for both pages. With IDs, only those files are
-checked, and their structure problems are listed too. Exit status 1 lists every miss.
+checked, and their structure problems are listed too; an unknown ID is an error. Exit status
+1 lists every miss or unknown ID.
 """
 import importlib.util
 import re
@@ -150,7 +151,12 @@ def units(audit):
 
 def main(argv):
     wanted = set(argv)
-    audits = [a for a in load_all() if not wanted or a.id in wanted]
+    loaded = load_all()
+    unknown = sorted(wanted - {a.id for a in loaded})
+    if unknown:
+        print("unknown finding IDs: " + ", ".join(unknown))
+        return 1
+    audits = [a for a in loaded if not wanted or a.id in wanted]
     total = misses = paged = 0
     problems = []
     for audit in audits:

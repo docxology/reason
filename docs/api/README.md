@@ -13,9 +13,10 @@ for prerequisites and the documented Template renderer.
 | `listings` | [`check_listings.py`](../../scripts/check_listings.py) compares the restored examples against selected ranges of the Volume II layout extraction, ignoring whitespace differences and skipped page furniture. |
 | `repro` | Executes the three [local examples](#reproduction-scripts). The lower-loop example runs with `OUT` as its working directory. |
 | `numbers` | Runs `repro`, then [`check_numbers.py OUT`](../../scripts/check_numbers.py) reads the lower-loop report, diagnostic output, duplicate report, and committed text. It checks the named review values and example assertions. |
-| `audit` | Runs [`audit_index.py --check`](../../scripts/audit_index.py) for register structure, links and generated text, and [`triage.py --check`](../../scripts/triage.py) for complete and current raw-finding mappings. These check invocations do not write their targets. |
+| `audit` | Runs [`audit_index.py --check`](../../scripts/audit_index.py) for register structure, links and generated text, [`triage.py --check`](../../scripts/triage.py) for complete and current raw-finding mappings, and [`check_claim_ledger.py`](../../scripts/check_claim_ledger.py) for the counts in [`data/claim_ledger.yaml`](../../data/claim_ledger.yaml). These check invocations do not write their targets. |
 | `quotes` | Runs the three [quotation checks](#quotation-and-locator-scripts). |
 | `sha` | Checks the committed PDFs against [`sources/SHA256SUMS`](../../sources/SHA256SUMS). |
+| `test` | Runs the standard-library regression tests in [`tests/`](../../tests/). |
 | `text` | Replaces the four committed text extracts using Poppler's `pdftotext`, with layout and default extraction modes. |
 | `zenodo` | Fetches publication history and replaces its working receipt. See [external boundaries](#external-boundaries). |
 
