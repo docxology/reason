@@ -1,7 +1,7 @@
 # Sources under review
 
 Both PDFs are redistributed unmodified, for non-commercial review, under the authors'
-license. They are the exact English editions the review in `../REVIEW.md` refers to.
+license. They are the exact English editions [the review](../docs/review.md) refers to.
 
 | Volume | Record | Published | License | File | SHA-256 |
 |---|---|---|---|---|---|

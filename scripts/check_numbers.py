@@ -6,7 +6,8 @@ Usage: python3 -I scripts/check_numbers.py OUTDIR
 OUTDIR holds the outputs that `make verify` produces: v0_results/report.json,
 diagnostic_cycle.json and dup_paragraphs.txt. Expected costs of the first probe are
 recomputed here from the restored §33.C.1 listing, and page counts from the form feeds in
-text/. Every number is rendered the way the documents print it and must appear verbatim.
+text/. Every number is rendered the way the documents print it and must appear verbatim
+inside its reported context, so digits elsewhere in the file cannot satisfy the check.
 """
 import importlib.util
 import json
@@ -44,6 +45,12 @@ def first_probe_costs(dc, budget=3):
     return costs
 
 
+def contains_context(text, rendered, template):
+    """True if the rendered value appears in the template's reported context."""
+    pattern = template.format(value=re.escape(rendered))
+    return re.search(pattern, text) is not None
+
+
 def main(argv):
     if len(argv) != 1:
         print(__doc__)
@@ -62,16 +69,26 @@ def main(argv):
     words = {11: "eleven"}
 
     expectations = [
-        ("mean adaptation gain", f"{report['mean_gain']:.3f}", DOCS),
-        ("95% world-bootstrap interval", f"{lo:.3f}–{hi:.3f}", DOCS),
-        ("mean adaptive held-out error", f"{statistics.mean(w['adaptive_error'] for w in worlds):.2f}", DOCS[:1]),
-        ("mean frozen held-out error", f"{statistics.mean(w['frozen_error'] for w in worlds):.2f}", DOCS[:1]),
-        ("lowest held-out coverage", f"{min(w['test_transition_coverage'] for w in worlds):.3f}", DOCS[:1]),
-        ("diagnostic episodes", f"{len(diagnostic['episodes'])} control episodes", DOCS[:1]),
-        ("receipt-first expected cost", f"{costs['receipt'].numerator}/{costs['receipt'].denominator}", DOCS),
-        ("motion-first expected cost", f"{costs['independent_motion'].numerator}/{costs['independent_motion'].denominator}", DOCS),
-        ("page counts (Vol I and Vol II)", f"{pages['foundations-8.0']} and {pages['engineering-3.5']} pages", DOCS[:1]),
-        ("Vol I near-duplicate pairs", words.get(dup_counts[0], str(dup_counts[0])), DOCS[:1]),
+        ("mean adaptation gain", f"{report['mean_gain']:.3f}",
+         r"mean adaptation gain(?: is)? {value}\b", DOCS),
+        ("95% world-bootstrap interval", f"{lo:.3f}–{hi:.3f}",
+         r"95% world-bootstrap interval(?: of)? {value}\b", DOCS),
+        ("mean adaptive held-out error", f"{statistics.mean(w['adaptive_error'] for w in worlds):.2f}",
+         r"mean held-out error is about {value}\b", DOCS[:1]),
+        ("mean frozen held-out error", f"{statistics.mean(w['frozen_error'] for w in worlds):.2f}",
+         r"about {value} for the frozen control\b", DOCS[:1]),
+        ("lowest held-out coverage", f"{min(w['test_transition_coverage'] for w in worlds):.3f}",
+         r"coverage is between {value}\b and", DOCS[:1]),
+        ("diagnostic episodes", f"{len(diagnostic['episodes'])} control episodes",
+         r"all {value}\b", DOCS[:1]),
+        ("receipt-first expected cost", f"{costs['receipt'].numerator}/{costs['receipt'].denominator}",
+         r"(?:receipt-first )?expected cost {value}\b(?: against| versus)", DOCS),
+        ("motion-first expected cost", f"{costs['independent_motion'].numerator}/{costs['independent_motion'].denominator}",
+         r"(?:against|versus) {value}\b for measuring first", DOCS),
+        ("page counts (Vol I and Vol II)", f"{pages['foundations-8.0']} and {pages['engineering-3.5']} pages",
+         r"in full \({value}\b\)", DOCS[:1]),
+        ("Vol I near-duplicate pairs", words.get(dup_counts[0], str(dup_counts[0])),
+         r"strict threshold confirms {value}\b", DOCS[:1]),
     ]
     checks = [
         ("v0 assertions (replay, checkpoint, reset)",
@@ -82,8 +99,9 @@ def main(argv):
 
     failed = 0
     texts = {path: path.read_text(encoding="utf-8") for path in DOCS}
-    for label, rendered, paths in expectations:
-        missing = [p.relative_to(ROOT).as_posix() for p in paths if rendered not in texts[p]]
+    for label, rendered, template, paths in expectations:
+        missing = [p.relative_to(ROOT).as_posix() for p in paths
+                   if not contains_context(texts[p], rendered, template)]
         status = "ok " if not missing else "MISSING in " + ", ".join(missing)
         failed += bool(missing)
         print(f"{status:<28} {label}: {rendered}")

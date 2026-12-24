@@ -36,7 +36,8 @@ The [source archive](../sources/README.md) identifies the editions and digests.
 The separate `make zenodo` operation fetches a new history from Zenodo.
 The [refresh backlog](TODO.md#wfz-reason-01--p2-validate-the-zenodo-refresh-before-replacing-publication-history)
 tracks response validation and preservation of the existing history when a
-refresh fails.
+refresh fails. `make test` runs the standard-library regression tests for the
+verification scripts.
 
 ## Pinned Template render
 

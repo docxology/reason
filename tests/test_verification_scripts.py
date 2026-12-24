@@ -1,0 +1,102 @@
+import contextlib
+import importlib.util
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_script(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class CheckNumbersTests(unittest.TestCase):
+    def test_context_rejects_a_wrong_value(self):
+        check_numbers = load_script("check_numbers")
+        template = r"about {value} for the frozen control\b"
+        self.assertTrue(check_numbers.contains_context(
+            "held-out error is about 0.97 for the frozen control.", "0.97", template))
+        self.assertFalse(check_numbers.contains_context(
+            "held-out error is about 0.50 for the frozen control.", "0.97", template))
+
+    def test_substring_elsewhere_does_not_count(self):
+        check_numbers = load_script("check_numbers")
+        template = r"interval of {value}\b"
+        self.assertFalse(check_numbers.contains_context(
+            "a 95% world-bootstrap interval of 0.959–0.972", "0.97", template))
+
+
+class AuditQuoteTests(unittest.TestCase):
+    def test_unknown_finding_id_fails(self):
+        module = load_script("check_audit_quotes")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = module.main(["MAJ-99"])
+        self.assertNotEqual(status, 0)
+        self.assertIn("MAJ-99", out.getvalue())
+
+    def test_known_finding_id_checks_the_file(self):
+        module = load_script("check_audit_quotes")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = module.main(["MIN-08"])
+        self.assertEqual(status, 0)
+        self.assertIn("quotations in docs/audit/", out.getvalue())
+
+
+class LocateTests(unittest.TestCase):
+    def test_invalid_lines_fail_clearly(self):
+        locate = load_script("locate")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.txt"
+            path.write_text("first line\nsecond line\n", encoding="utf-8")
+            for arguments in (["0"], ["-1"], ["99"], [], ["abc"]):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    status = locate.main(["locate.py", str(path), "--line", *arguments])
+                self.assertNotEqual(status, 0, arguments)
+                self.assertTrue(err.getvalue().strip(), arguments)
+
+    def test_valid_line_reports_page_and_section(self):
+        locate = load_script("locate")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.txt"
+            path.write_text("first line\nsecond line\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = locate.main(["locate.py", str(path), "--line", "2"])
+            self.assertEqual(status, 0)
+            self.assertIn(":2 page 1", out.getvalue())
+
+
+class ClaimLedgerTests(unittest.TestCase):
+    def test_ledger_drift_is_reported(self):
+        ledger = load_script("check_claim_ledger")
+        counts = ledger.actual_counts()
+        claims = ledger.load_claims(ledger.LEDGER)
+        self.assertEqual(ledger.check(claims, counts), [])
+        mutated = [dict(claim) for claim in claims]
+        for claim in mutated:
+            if claim["claim_id"] == "audit-findings":
+                claim["value"] = "999"
+        errors = ledger.check(mutated, counts)
+        self.assertTrue(any("audit-findings" in error and "999" in error for error in errors))
+
+
+class SourcesReadmeTests(unittest.TestCase):
+    def test_review_link_resolves(self):
+        text = (ROOT / "sources" / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("REVIEW.md", text)
+        self.assertIn("(../docs/review.md)", text)
+        self.assertTrue((ROOT / "docs" / "review.md").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
