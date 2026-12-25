@@ -96,8 +96,12 @@ def main(argv):
         print(__doc__)
         return 2
     path = argv[1]
-    with open(path, encoding="utf-8") as handle:
-        text = handle.read()
+    try:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError as error:
+        print(f"error: cannot read {path}: {error.strerror or error}", file=sys.stderr)
+        return 2
 
     if argv[2] == "--line":
         if len(argv) != 4:

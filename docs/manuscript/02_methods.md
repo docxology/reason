@@ -9,10 +9,9 @@ audit refer to those copies.
 The review began with a reading of both volumes. Section-by-section audit
 passes recorded 217 raw findings. A separate pass looked for passages that
 addressed the criticisms from the author's perspective. Other passes checked
-factual claims, bibliographic records, and quotation context. The authorship
-disclosure for the referee report names Anthropic's Claude for reading,
-drafting, and audit assistance and an OpenAI model for cross-vendor
-fact-checking. The archived records identify these as model-assisted passes.
+factual claims, bibliographic records, and quotation context. The archived
+records identify these as model-assisted passes; they record the passes and
+their results without naming the models used.
 
 The local verification gate compares the text extracts, restored listings,
 derived numbers, and audit cross-references. The triage map preserves the

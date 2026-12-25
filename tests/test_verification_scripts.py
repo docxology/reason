@@ -75,8 +75,34 @@ class LocateTests(unittest.TestCase):
             self.assertEqual(status, 0)
             self.assertIn(":2 page 1", out.getvalue())
 
+    def test_missing_file_fails_clearly_for_quotes(self):
+        locate = load_script("locate")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "does-not-exist.txt"
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                status = locate.main(["locate.py", str(path), "quote"])
+            self.assertEqual(status, 2)
+            self.assertIn("cannot read", err.getvalue())
+
+    def test_missing_file_fails_clearly_for_line(self):
+        locate = load_script("locate")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "does-not-exist.txt"
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                status = locate.main(["locate.py", str(path), "--line", "1"])
+            self.assertEqual(status, 2)
+            self.assertIn("cannot read", err.getvalue())
+
 
 class ClaimLedgerTests(unittest.TestCase):
+    def test_valid_ledger_passes(self):
+        ledger = load_script("check_claim_ledger")
+        counts = ledger.actual_counts()
+        claims = ledger.load_claims(ledger.LEDGER)
+        self.assertEqual(ledger.check(claims, counts), [])
+
     def test_ledger_drift_is_reported(self):
         ledger = load_script("check_claim_ledger")
         counts = ledger.actual_counts()
@@ -88,6 +114,42 @@ class ClaimLedgerTests(unittest.TestCase):
                 claim["value"] = "999"
         errors = ledger.check(mutated, counts)
         self.assertTrue(any("audit-findings" in error and "999" in error for error in errors))
+
+    def test_empty_ledger_fails_with_missing_claims(self):
+        ledger = load_script("check_claim_ledger")
+        errors = ledger.check([], ledger.actual_counts())
+        for claim_id in ledger.EXPECTED_CLAIMS:
+            self.assertTrue(
+                any(claim_id in error and "missing" in error for error in errors), claim_id)
+
+    def test_missing_claim_fails(self):
+        ledger = load_script("check_claim_ledger")
+        counts = ledger.actual_counts()
+        claims = ledger.load_claims(ledger.LEDGER)
+        trimmed = [claim for claim in claims if claim["claim_id"] != "major-findings"]
+        errors = ledger.check(trimmed, counts)
+        self.assertTrue(any("major-findings" in error and "missing" in error for error in errors))
+
+    def test_duplicate_claim_fails(self):
+        ledger = load_script("check_claim_ledger")
+        counts = ledger.actual_counts()
+        claims = ledger.load_claims(ledger.LEDGER)
+        duplicated = claims + [dict(claims[0])]
+        errors = ledger.check(duplicated, counts)
+        self.assertTrue(any("duplicate" in error and claims[0]["claim_id"] in error
+                            for error in errors))
+
+    def test_wrong_artifact_path_fails(self):
+        ledger = load_script("check_claim_ledger")
+        counts = ledger.actual_counts()
+        claims = ledger.load_claims(ledger.LEDGER)
+        mutated = [dict(claim) for claim in claims]
+        for claim in mutated:
+            if claim["claim_id"] == "audit-findings":
+                claim["artifact_path"] = "README.md"
+        errors = ledger.check(mutated, counts)
+        self.assertTrue(any("audit-findings" in error and "artifact_path" in error
+                            for error in errors))
 
 
 class SourcesReadmeTests(unittest.TestCase):

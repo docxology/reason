@@ -18,6 +18,14 @@ from auditlib import load_all  # noqa: E402
 LEDGER = ROOT / "data" / "claim_ledger.yaml"
 TRIAGE = ROOT / "notes" / "audit-raw" / "TRIAGE.md"
 
+EXPECTED_CLAIMS = {
+    "audit-findings": "docs/audit/README.md",
+    "major-findings": "docs/audit/README.md",
+    "medium-findings": "docs/audit/README.md",
+    "minor-findings": "docs/audit/README.md",
+    "mapped-raw-findings": "notes/audit-raw/TRIAGE.md",
+}
+
 
 def load_claims(path):
     claims = []
@@ -50,13 +58,25 @@ def actual_counts():
 
 def check(claims, counts):
     errors = []
+    seen = set()
     for claim in claims:
         claim_id = claim.get("claim_id")
-        if claim_id not in counts:
-            errors.append(f"{claim_id or '<missing id>'}: unknown claim ID")
+        if not claim_id:
+            errors.append("<missing id>: claim has no claim_id")
+            continue
+        if claim_id in seen:
+            errors.append(f"{claim_id}: duplicate claim ID")
+            continue
+        seen.add(claim_id)
+        expected = EXPECTED_CLAIMS.get(claim_id)
+        if expected is None:
+            errors.append(f"{claim_id}: unexpected claim ID")
             continue
         artifact = claim.get("artifact_path")
-        if not artifact or not (ROOT / artifact).exists():
+        if artifact != expected:
+            errors.append(
+                f"{claim_id}: artifact_path {artifact!r} does not match expected {expected!r}")
+        elif not (ROOT / artifact).exists():
             errors.append(f"{claim_id}: missing artifact {artifact!r}")
         try:
             declared = int(claim.get("value", ""))
@@ -65,6 +85,9 @@ def check(claims, counts):
             continue
         if declared != counts[claim_id]:
             errors.append(f"{claim_id}: ledger shows {declared}, counted {counts[claim_id]}")
+    for claim_id in EXPECTED_CLAIMS:
+        if claim_id not in seen:
+            errors.append(f"{claim_id}: missing required claim")
     return errors
 
 
