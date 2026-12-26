@@ -152,6 +152,42 @@ class ClaimLedgerTests(unittest.TestCase):
                             for error in errors))
 
 
+class ReviewLedgerTests(unittest.TestCase):
+    def test_review_ledger_is_current_and_binds_findings_to_sources(self):
+        ledger = load_script("build_review_ledger")
+        self.assertEqual(ledger.main(["--check"]), 0)
+        import json
+        manifest = json.loads((ROOT / "docs" / "review_ledger.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(len(manifest["findings"]), 66)
+        self.assertTrue(all(source["verified"] for source in manifest["reviewed_sources"]))
+        self.assertTrue(all(finding["file"]["sha256"] for finding in manifest["findings"]))
+        self.assertTrue(any(finding["checked_quotation_sha256s"] for finding in manifest["findings"]))
+        self.assertIn("make ledger-check", manifest["reproduction"]["commands"])
+        self.assertEqual(ledger.render_ledger(), (ROOT / "docs" / "review_ledger.json").read_text(encoding="utf-8"))
+
+    def test_ledger_check_detects_drift(self):
+        ledger = load_script("build_review_ledger")
+        manifest = ledger.build_ledger()
+        mutated = dict(manifest)
+        mutated["findings"] = []
+        ledger_now = ledger.LEDGER_PATH
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_path = Path(tmp) / "review_ledger.json"
+            temp_path.write_text(ledger.render_ledger(), encoding="utf-8")
+            original = ledger.LEDGER_PATH
+            ledger.LEDGER_PATH = temp_path
+            try:
+                self.assertEqual(ledger.main(["--check"]), 0)
+                mutated_path = Path(tmp) / "mutated.json"
+                mutated_path.write_text("{}", encoding="utf-8")
+                ledger.LEDGER_PATH = mutated_path
+                self.assertEqual(ledger.main(["--check"]), 1)
+            finally:
+                ledger.LEDGER_PATH = original
+
+
 class SourcesReadmeTests(unittest.TestCase):
     def test_review_link_resolves(self):
         text = (ROOT / "sources" / "README.md").read_text(encoding="utf-8")
