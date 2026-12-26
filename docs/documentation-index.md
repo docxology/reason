@@ -1,4 +1,4 @@
-# Documentation index — compliance-reason
+# Documentation index — reason
 
 | Document | Purpose |
 | --- | --- |
