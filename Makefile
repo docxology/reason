@@ -3,11 +3,11 @@ OUT := $(or $(TMPDIR),/tmp)/reason-verify
 ZENODO := $(or $(TMPDIR),/tmp)/reason-zenodo
 RAW := notes/audit-raw
 
-.PHONY: verify listings repro numbers audit quotes sha text zenodo test
+.PHONY: verify listings repro numbers audit quotes sha text zenodo test ledger ledger-check
 
 ## verify: check the restored listings against the PDF, run them and the duplicate check, then
 ## check every quoted number and quotation, the audit register, the triage and the PDF checksums
-verify: listings repro numbers audit quotes sha
+verify: listings repro numbers audit quotes sha ledger-check
 
 listings:
 	$(PY) scripts/check_listings.py
@@ -36,6 +36,14 @@ quotes:
 
 sha:
 	shasum -a 256 -c sources/SHA256SUMS
+
+## ledger: regenerate the deterministic review-evidence ledger (source snapshots, findings, quotations, outputs)
+ledger:
+	$(PY) scripts/build_review_ledger.py
+
+## ledger-check: fail when docs/review_ledger.json differs from a fresh deterministic build
+ledger-check:
+	$(PY) scripts/build_review_ledger.py --check
 
 ## test: run the standard-library regression tests for the verification scripts
 test:

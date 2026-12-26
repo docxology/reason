@@ -41,3 +41,7 @@ files:
   - 04_limitations.md
   - 05_conclusion.md
   - 99_references.md
+
+provenance:
+  review_ledger: "docs/review_ledger.json"
+  generator: "scripts/build_review_ledger.py"
