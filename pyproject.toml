@@ -1,0 +1,6 @@
+[project]
+name = "reason"
+version = "0.1.0"
+description = "A referee-style scientific review, requested by Mihail Tkalic, of his two volumes on Artificial Reason. The reviewed editions are Foundations of Reason 8.0 and Engineering of Reason 3.5."
+requires-python = ">=3.11"
+dependencies = []

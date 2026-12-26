@@ -1,4 +1,5 @@
 paper:
+  version: "0.1.0"
   title: "Artificial Reason as a Research Programme: An Evidence-Based Referee Review"
   subtitle: "A review of two published volumes by Mihail Tkalic"
 
@@ -30,3 +31,13 @@ render:
     slides: false
     docx: false
     epub: false
+
+# Standard reading-order manuscript record (docxology public-repository standard).
+files:
+  - 00_abstract.md
+  - 01_introduction.md
+  - 02_methods.md
+  - 03_findings.md
+  - 04_limitations.md
+  - 05_conclusion.md
+  - 99_references.md

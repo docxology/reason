@@ -16,3 +16,7 @@ plan. Evidence that the architecture improves inquiry is still needed.
 Run `make verify` from the repository root for the local verification gate.
 The review remains a draft open for a response. The [license](LICENSE) covers
 this review. The source volumes retain their own author and license notices.
+
+## Tests and citation
+
+Run `make test` for the standard-library regression tests and `make verify` for the full local verification gate (see `docs/verification.md`). Cite this review using `CITATION.cff`.
