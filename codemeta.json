@@ -3,7 +3,7 @@
   "@type": "SoftwareSourceCode",
   "name": "reason",
   "description": "A referee-style scientific review, requested by Mihail Tkalic, of his two volumes on Artificial Reason. The reviewed editions are Foundations of Reason 8.0 and Engineering of Reason 3.5.",
-  "version": "0.1.0",
+  "version": "2026.12.29",
   "license": "https://spdx.org/licenses/Apache-2.0",
   "codeRepository": "https://github.com/docxology/reason",
   "author": [

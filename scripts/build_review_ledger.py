@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,7 +122,7 @@ def build_ledger() -> dict[str, object]:
         "schema_version": SCHEMA_VERSION,
         "generator": "scripts/build_review_ledger.py",
         "review_title": "Artificial Reason as a Research Programme: An Evidence-Based Referee Review",
-        "review_version": "0.1.0",
+        "review_version": tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"],
         "reviewed_sources": _reviewed_sources(),
         "reproduction": {
             "makefile": _file_binding("Makefile"),

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generator": "scripts/build_review_ledger.py",
   "review_title": "Artificial Reason as a Research Programme: An Evidence-Based Referee Review",
-  "review_version": "0.1.0",
+  "review_version": "2026.12.29",
   "reviewed_sources": [
     {
       "volume": "I",
@@ -58,7 +58,7 @@
     },
     {
       "path": "docs/manuscript/config.yaml",
-      "sha256": "be45c3980c23e2f960d32e2f2eb57efb4faf9ce18a2a8bd9ca5c84cdfb0f6a1f"
+      "sha256": "ecfd84c8abcee28a7eaeab4464315a8d622be700bc42cc373d1de295b6af0765"
     },
     {
       "path": "sources/SHA256SUMS",
