@@ -6,6 +6,12 @@ All notable changes to `reason` are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Zenodo refreshes validate every requested page before replacing the publication history.
+- The raw quotation check reports incomplete entries, including malformed
+  items beside valid passages, and fails when any input yields no fragments.
+
 ## [2026.12.29] (planned)
 
 ### Changed
