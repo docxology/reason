@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import importlib.util
 import io
 import sys
@@ -49,6 +50,148 @@ class AuditQuoteTests(unittest.TestCase):
             status = module.main(["MIN-08"])
         self.assertEqual(status, 0)
         self.assertIn("quotations in docs/audit/", out.getvalue())
+
+
+class RawQuoteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.checker = load_script("check_raw_quotes")
+
+    def check_paths(self, paths):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            status = self.checker.main(paths)
+        return status, output.getvalue()
+
+    def test_archived_entries_and_preambles(self):
+        folder = ROOT / "notes/audit-raw"
+        paths = [folder / f"{name}.md" for name in ("V1A", "V1B", "V2A", "V2B", "V2C")]
+        status, output = self.check_paths(paths)
+        self.assertEqual(status, 0, output)
+        # Includes both sides of prose comparisons in V1B, the quoted
+        # Markdown rule in V2B, and four nested curly quotations.
+        self.assertIn("827/827 quoted fragments", output)
+        self.assertIn("Skipped entries: 0", output)
+
+    def test_unmatched_text_before_a_valid_prose_comparison_is_checked(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "reader.md"
+            path.write_text('- **id**: X\n- **quote**:\n'
+                            '  - §12.8: "Missing-quotation-XYZ-813" through "Foundations of Reason"\n'
+                            '- **problem**: details\n', encoding="utf-8")
+            status, output = self.check_paths([path])
+            self.assertNotEqual(status, 0)
+            self.assertIn("NOT FOUND X: Missing-quotation-XYZ-813", output)
+            self.assertIn("1/2 quoted fragments", output)
+            self.assertIn("Skipped entries: 0", output)
+
+    def test_malformed_item_inside_a_valid_record_reports_the_item_line(self):
+        start = ('# Reader pass\n\n- **id**: OK\n  - **quote**:\n'
+                 '    - Vol I §12.6: "Foundations of Reason" | “Foundations of Reason”\n'
+                 '    - [V1 p.1 l.1] `Foundations of Reason`\n')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "reader.md"
+            for item in (
+                '"Missing-quotation-XYZ-813',
+                'Vol II: “Missing-quotation-XYZ-813"',
+                'plain text',
+                '',
+                '""',
+                '"......"',
+                '"Foundations of Reason" | "Missing-quotation-XYZ-813',
+                '"Foundations of Reason" (p. 1, l. 1); Vol I: unquoted',
+                '“Foundations of Reason” | ',
+                '"Foundations of Reason" | `unclosed quotation',
+            ):
+                with self.subTest(item=item):
+                    bullet = f"    - {item}".rstrip()
+                    path.write_text(start + bullet + "\n  - **problem**: details\n", encoding="utf-8")
+                    status, output = self.check_paths([path])
+                    self.assertNotEqual(status, 0, output)
+                    self.assertIn(f"SKIPPED {path}:7 OK", output)
+                    self.assertIn("Skipped entries: 1", output)
+                    self.assertNotIn("NO QUOTATIONS", output)
+
+    def test_mixed_inline_pair_and_multiple_bad_bullets_count_one_entry(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "reader.md"
+            path.write_text('- **id**: X\n- **quote**: "Foundations of Reason" | “unfinished\n'
+                            '  - Vol II: no delimiters\n  - "Foundations of Reason"\n'
+                            '- **problem**: details\n', encoding="utf-8")
+            status, output = self.check_paths([path])
+            self.assertNotEqual(status, 0, output)
+            self.assertIn(f"SKIPPED {path}:2 X", output)
+            self.assertIn(f"SKIPPED {path}:3 X", output)
+            self.assertIn("Skipped entries: 1", output)
+            self.assertIn("2/2 quoted fragments", output)
+
+    def test_one_valid_entry_does_not_hide_an_unchecked_entry(self):
+        valid = ('# Reader pass\n\n- **id**: OK\n  - **quote**:\n'
+                 '    - "Foundations of Reason" | “Foundations of Reason”\n'
+                 '    - `Foundations of Reason`\n  - **problem**: details\n')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "reader.md"
+            path.write_text(valid, encoding="utf-8")
+            status, output = self.check_paths([path])
+            self.assertEqual(status, 0, output)
+            self.assertIn("3/3 quoted fragments", output)
+            for entry in (
+                '- **quote**: "Foundations of Reason"\n- **problem**: details',
+                '- **id**:\n- **quote**: "Foundations of Reason"\n- **problem**: details',
+                '- **id**: ???\n- **quote**: "Foundations of Reason"\n- **problem**: details',
+                '- **id**: broken\n- **problem**: details',
+                '- **id**: broken\n- **quote**: plain text\n- **problem**: details',
+                '- **id** broken\n- **quote** "Foundations of Reason"\n- **problem** details',
+                '- **id**: broken\n- **quote**: "......"\n- **problem**: details',
+                '- **id**: broken\n- **quote**: "Foundations of Reason"',
+            ):
+                with self.subTest(entry=entry):
+                    path.write_text(valid + entry, encoding="utf-8")
+                    status, output = self.check_paths([path])
+                    self.assertNotEqual(status, 0)
+                    self.assertIn("reader.md:", output)
+                    self.assertIn("Skipped entries: 1", output)
+
+    def test_wholly_malformed_entries_are_counted_next_to_valid_entries(self):
+        valid = ('- **id**: V2C-01\n- **quote**: "Foundations of Reason"\n'
+                 '- **problem**: details\n')
+        unstyled = ('- id: V2C-02\n- quote: "Missing-quotation-XYZ-813"\n'
+                    '- problem: details\n')
+        misspelled = ('- **ident**: V2C-03\n- **qu0te**: "Foundations of Reason"\n'
+                      '- **issue**: details\n')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "reader.md"
+            for text, lines in (
+                (valid + unstyled, [4]),
+                (valid + '\n### V2C-02\n- broken entry\n- unmarked excerpt\n', [6]),
+                (unstyled + "\n" + valid, [1]),
+                (misspelled + "\n" + valid + "\n" + unstyled, [1, 9]),
+            ):
+                with self.subTest(lines=lines):
+                    path.write_text(text, encoding="utf-8")
+                    status, output = self.check_paths([path])
+                    self.assertNotEqual(status, 0)
+                    self.assertIn("1/1 quoted fragments", output)
+                    self.assertIn(f"Skipped entries: {len(lines)}", output)
+                    for number in lines:
+                        self.assertIn(f"SKIPPED {path}:{number} ", output)
+
+    def test_empty_input_and_missing_text_fail(self):
+        self.assertNotEqual(self.check_paths([])[0], 0)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "empty.md"
+            path.write_text("# Preamble only\n", encoding="utf-8")
+            other = Path(temp) / "reader.md"
+            other.write_text('- **id**: OK\n- **quote**: "Foundations of Reason"\n- **problem**: OK',
+                             encoding="utf-8")
+            status, output = self.check_paths([other, path])
+            self.assertNotEqual(status, 0)
+            self.assertIn("empty.md", output)
+            path.write_text('- **id**: X\n- **quote**: "Missing-quotation-XYZ-813"\n- **problem**: x',
+                            encoding="utf-8")
+            status, output = self.check_paths([path])
+            self.assertNotEqual(status, 0)
+            self.assertIn("NOT FOUND X", output)
 
 
 class LocateTests(unittest.TestCase):
@@ -164,15 +307,17 @@ class ReviewLedgerTests(unittest.TestCase):
         self.assertTrue(all(finding["file"]["sha256"] for finding in manifest["findings"]))
         self.assertTrue(any(finding["checked_quotation_sha256s"] for finding in manifest["findings"]))
         self.assertIn("make ledger-check", manifest["reproduction"]["commands"])
+        self.assertEqual(manifest["reproduction"]["makefile"], {
+            "path": "Makefile",
+            "sha256": hashlib.sha256((ROOT / "Makefile").read_bytes()).hexdigest(),
+        })
         self.assertEqual(ledger.render_ledger(), (ROOT / "docs" / "review_ledger.json").read_text(encoding="utf-8"))
 
     def test_ledger_check_detects_drift(self):
         ledger = load_script("build_review_ledger")
-        manifest = ledger.build_ledger()
-        mutated = dict(manifest)
-        mutated["findings"] = []
-        ledger_now = ledger.LEDGER_PATH
-        import tempfile
+        import json
+        mutated = ledger.build_ledger()
+        mutated["reproduction"]["makefile"]["sha256"] = "stale"
         with tempfile.TemporaryDirectory() as tmp:
             temp_path = Path(tmp) / "review_ledger.json"
             temp_path.write_text(ledger.render_ledger(), encoding="utf-8")
@@ -181,7 +326,7 @@ class ReviewLedgerTests(unittest.TestCase):
             try:
                 self.assertEqual(ledger.main(["--check"]), 0)
                 mutated_path = Path(tmp) / "mutated.json"
-                mutated_path.write_text("{}", encoding="utf-8")
+                mutated_path.write_text(json.dumps(mutated, indent=2) + "\n", encoding="utf-8")
                 ledger.LEDGER_PATH = mutated_path
                 self.assertEqual(ledger.main(["--check"]), 1)
             finally:

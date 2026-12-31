@@ -58,9 +58,15 @@ text:
 
 ## zenodo: refresh notes/zenodo-history.md from the Zenodo API (needs network)
 zenodo:
-	@mkdir -p $(ZENODO)
+	@set -eu; \
+	mkdir -p "$(ZENODO)"; \
+	stage=$$(mktemp -d notes/.zenodo-history.XXXXXXXX); \
+	trap 'rm -f "$$stage"/*.json "$$stage/history.md"; rmdir "$$stage"' EXIT; \
 	for c in 17957561 22975036; do for p in 1 2; do \
-	  curl -sS --max-time 60 -o $(ZENODO)/c$${c}_p$${p}.json \
+	  curl --fail --silent --show-error --max-time 60 -o "$$stage/c$${c}_p$${p}.json" \
 	    "https://zenodo.org/api/records?q=conceptrecid:$$c&all_versions=true&size=25&page=$$p&sort=mostrecent"; \
-	done; done
-	$(PY) scripts/zenodo_history.py $(ZENODO) > notes/zenodo-history.md
+	done; done; \
+	$(PY) scripts/zenodo_history.py "$$stage" > "$$stage/history.md"; \
+	test -s "$$stage/history.md"; \
+	mv "$$stage"/*.json "$(ZENODO)/"; \
+	mv "$$stage/history.md" notes/zenodo-history.md
