@@ -8,6 +8,7 @@ All notable changes to `reason` are documented here. The format follows
 
 ### Fixed
 
+- Quote lookup preserves source lines and pages when Unicode lowercasing expands a character. Empty normalized queries now count as missing.
 - Zenodo refreshes validate every requested page before replacing the publication history.
 - The raw quotation check reports incomplete entries, including malformed
   items beside valid passages, and fails when any input yields no fragments.
