@@ -39,6 +39,18 @@ def normalize_with_offsets(text):
     return "".join(chars), offsets
 
 
+def lower_with_offsets(text, offsets):
+    """Map each lowercase position back to the original text extraction."""
+    # Lower the whole string to preserve context-sensitive forms such as final sigma.
+    lowered = text.lower()
+    if len(lowered) == len(text):
+        return lowered, offsets
+    # A single source character can produce multiple positions, as in İ → i + dot.
+    mapped = [offset for char, offset in zip(text, offsets, strict=True)
+              for _ in char.lower()]
+    return lowered, mapped
+
+
 def normalize(quote):
     return re.sub(r"\s+", " ", quote.translate(TRANSLATE)).strip()
 
@@ -124,21 +136,24 @@ def main(argv):
 
     index = section_index(text)
     flat, offsets = normalize_with_offsets(text)
-    lowered = flat.lower()
+    fallback = None
     status = 0
     for quote in argv[2:]:
         needle = normalize(quote)
-        hits = [m.start() for m in re.finditer(re.escape(needle), flat)]
+        hits = [offsets[m.start()] for m in re.finditer(re.escape(needle), flat)] if needle else []
         note = ""
-        if not hits:
-            hits = [m.start() for m in re.finditer(re.escape(needle.lower()), lowered)]
+        if needle and not hits:
+            if fallback is None:
+                fallback = lower_with_offsets(flat, offsets)
+            lowered, positions = fallback
+            hits = [positions[m.start()] for m in re.finditer(re.escape(needle.lower()), lowered)]
             note = " (case-insensitive)"
         if not hits:
             print(f"NOT FOUND: {needle[:90]}")
             status = 1
             continue
         for hit in hits:
-            page, line = page_and_line(text, offsets[hit])
+            page, line = page_and_line(text, hit)
             print(f"{path}:{line} page {page} {enclosing(index, line)}{note}: {needle[:90]}")
     return status
 

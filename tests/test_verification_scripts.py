@@ -195,6 +195,38 @@ class RawQuoteTests(unittest.TestCase):
 
 
 class LocateTests(unittest.TestCase):
+    def lookup(self, text, *queries):
+        locate = load_script("locate")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.txt"
+            path.write_text(text, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = locate.main(["locate.py", str(path), *queries])
+            return status, out.getvalue().replace(str(path), "FILE").splitlines()
+
+    def test_fallback_after_expansion_at_end_of_file(self):
+        self.assertEqual(self.lookup("İ\nZ", "z"), (
+            0, ["FILE:2 page 1 front matter (case-insensitive): z"]))
+
+    def test_fallback_tracks_lines_pages_and_ligatures(self):
+        self.assertEqual(self.lookup("İİ\nZ\nnext\fﬂZend", "z"), (
+            0, ["FILE:2 page 1 front matter (case-insensitive): z",
+                "FILE:3 page 2 front matter (case-insensitive): z"]))
+
+    def test_fallback_inside_expansion_and_contextual_sigma(self):
+        self.assertEqual(self.lookup("İ\fΟΣ", "\u0307", "ος"), (
+            0, ["FILE:1 page 1 front matter (case-insensitive): \u0307",
+                "FILE:1 page 2 front matter (case-insensitive): ος"]))
+
+    def test_exact_match_still_wins_after_fallback(self):
+        self.assertEqual(self.lookup("İ\nZ\nz", "i", "z"), (
+            0, ["FILE:1 page 1 front matter (case-insensitive): i",
+                "FILE:3 page 1 front matter: z"]))
+
+    def test_empty_normalized_query_has_no_source_position(self):
+        self.assertEqual(self.lookup("X", " \u00ad "), (1, ["NOT FOUND: "]))
+
     def test_invalid_lines_fail_clearly(self):
         locate = load_script("locate")
         with tempfile.TemporaryDirectory() as tmp:
